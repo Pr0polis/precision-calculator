@@ -3,7 +3,8 @@
 Ein wissenschaftlicher Taschenrechner im Look des Windows-Rechners (Windows 11,
 wissenschaftliche Ansicht) – mit **einstellbarer Genauigkeit**.
 
-> Englische Anleitung: [README_EN.md](README_EN.md) · Lizenz: MIT (`LICENSE`)
+> GitHub: https://github.com/Pr0polis/precision-calculator · Englische Anleitung:
+> [README_EN.md](README_EN.md) · Lizenz: MIT (`LICENSE`)
 
 ## Starten
 

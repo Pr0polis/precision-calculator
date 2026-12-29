@@ -27,6 +27,16 @@ wissenschaftlichen Ansicht des Windows-Rechners mit **einem** Button
    Alle Tests sollten grün sein. Falls nicht, korrigiere zuerst die Engine/das
    Zustandsmodell in `calc_engine.py` (Decimal-Präzision, Parser, Funktionen,
    Formatierung) und danach die GUI-Anbindung in `taschenrechner.py`.
+
+   Optionaler mpmath-Hochpräzisionsvergleich (einmalig `python -m pip install --user mpmath`):
+
+   ```powershell
+   python tests\mpmath_compare.py 200
+   python tests\mpmath_compare.py 500
+   ```
+
+   Erwartung: 0 Fehlmatches; dabei wurde bereits ein `asinh`-Vorzeichenfehler
+   gefunden und behoben.
 3. Öffne die GUI mit `pythonw taschenrechner.py` (oder `Taschenrechner.bat`).
    Prüfe sichtbar:
    - Button `Genauigkeit: …` öffnet den Dialog; Eingabe `200`, `Übernehmen`;

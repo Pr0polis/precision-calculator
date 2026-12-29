@@ -1,5 +1,7 @@
 # Precision Calculator
 
+Repository: **https://github.com/Pr0polis/precision-calculator**
+
 A scientific calculator styled after the Windows Calculator (Windows 11,
 scientific view) — with **adjustable precision**.
 
