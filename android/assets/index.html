@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Präzisions-Taschenrechner</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="title">Präzision</div>
+    <div class="topActions">
+      <button id="precisionBtn" class="pill" type="button">Genauigkeit: <span id="precisionValue">16</span></button>
+      <button id="historyBtn" class="pill" type="button">Verlauf</button>
+    </div>
+  </header>
+
+  <section class="displayCard">
+    <div id="exprLine" class="exprLine"></div>
+    <div id="resultScroll" class="resultScroll">
+      <div id="result" class="result">0</div>
+    </div>
+  </section>
+
+  <div class="controlRow">
+    <button id="angleBtn" class="chip" type="button">DEG</button>
+    <button id="feBtn" class="chip" type="button">F-E</button>
+    <span id="memIndicator" class="memIndicator">M</span>
+  </div>
+
+  <div class="memoryRow">
+    <button class="memBtn" data-memory="clear" type="button">MC</button>
+    <button class="memBtn" data-memory="recall" type="button">MR</button>
+    <button class="memBtn" data-memory="add" type="button">M+</button>
+    <button class="memBtn" data-memory="subtract" type="button">M−</button>
+    <button class="memBtn" data-memory="store" type="button">MS</button>
+    <button class="memBtn" data-memory="menu" type="button">M∨</button>
+  </div>
+
+  <div class="selectRow">
+    <div class="selectWrap">
+      <span class="selectLabel">Trigonometrie</span>
+      <select id="trigSelect" aria-label="Trigonometrie"></select>
+    </div>
+    <div class="selectWrap">
+      <span class="selectLabel">Funktion</span>
+      <select id="funcSelect" aria-label="Funktion">
+        <option value="" selected>Wählen…</option>
+        <option value="floor">floor (abrunden)</option>
+        <option value="ceil">ceil (aufrunden)</option>
+        <option value="round">round (runden)</option>
+        <option value="trunc">trunc (ganzzahlig)</option>
+        <option value="sign">sign (Vorzeichen)</option>
+      </select>
+    </div>
+  </div>
+
+  <main id="keypad" class="keypad">
+    <div class="keyRow">
+      <button id="secondBtn" class="key func small second" data-action="second" type="button">2nd</button>
+      <button class="key const" data-constant="pi" type="button">π</button>
+      <button class="key const" data-constant="e" type="button">e</button>
+      <button class="key func med" data-action="clear" type="button">C</button>
+      <button class="key func med" data-action="backspace" type="button">⌫</button>
+    </div>
+    <div class="keyRow">
+      <button class="key func" data-unary="square" type="button">x²</button>
+      <button class="key func" data-unary="reciprocal" type="button">1/x</button>
+      <button class="key func" data-unary="abs" type="button">|x|</button>
+      <button class="key func" data-unary="exp" type="button">exp</button>
+      <button class="key func small" data-op="mod" type="button">mod</button>
+    </div>
+    <div class="keyRow">
+      <button class="key func med" data-unary="sqrt" type="button">√x</button>
+      <button class="key func med" data-action="open" type="button">(</button>
+      <button class="key func med" data-action="close" type="button">)</button>
+      <button class="key func small" data-unary="factorial" type="button">n!</button>
+      <button class="key op" data-op="/" type="button">÷</button>
+    </div>
+    <div class="keyRow">
+      <button class="key func small" data-op="^" type="button">x^y</button>
+      <button class="key digit" data-digit="7" type="button">7</button>
+      <button class="key digit" data-digit="8" type="button">8</button>
+      <button class="key digit" data-digit="9" type="button">9</button>
+      <button class="key op" data-op="*" type="button">×</button>
+    </div>
+    <div class="keyRow">
+      <button class="key func small" data-unary="pow10" type="button">10^x</button>
+      <button class="key digit" data-digit="4" type="button">4</button>
+      <button class="key digit" data-digit="5" type="button">5</button>
+      <button class="key digit" data-digit="6" type="button">6</button>
+      <button class="key op" data-op="-" type="button">−</button>
+    </div>
+    <div class="keyRow">
+      <button class="key func" data-unary="log10" type="button">log</button>
+      <button class="key digit" data-digit="1" type="button">1</button>
+      <button class="key digit" data-digit="2" type="button">2</button>
+      <button class="key digit" data-digit="3" type="button">3</button>
+      <button class="key op" data-op="+" type="button">+</button>
+    </div>
+    <div class="keyRow">
+      <button class="key func" data-unary="ln" type="button">ln</button>
+      <button class="key func med" data-action="sign" type="button">±</button>
+      <button class="key digit" data-digit="0" type="button">0</button>
+      <button class="key digit" data-action="decimal" type="button">,</button>
+      <button class="key equals" data-action="equals" type="button">=</button>
+    </div>
+  </main>
+</div>
+
+<!-- Precision overlay -->
+<div id="precisionOverlay" class="overlay">
+  <div class="card">
+    <div class="cardTitle">Genauigkeit einstellen</div>
+    <div class="cardHint">Stellen nach dem Komma (0–5000). Die Einstellung wird gespeichert.</div>
+    <input id="precisionInput" class="precisionInput" type="number" inputmode="numeric" min="0" max="5000" step="1" value="16">
+    <div class="presetRow">
+      <button class="presetBtn" data-preset="2" type="button">2</button>
+      <button class="presetBtn" data-preset="16" type="button">16</button>
+      <button class="presetBtn" data-preset="32" type="button">32</button>
+      <button class="presetBtn" data-preset="200" type="button">200</button>
+      <button class="presetBtn" data-preset="1000" type="button">1000</button>
+      <button class="presetBtn" data-preset="5000" type="button">5000</button>
+    </div>
+    <div id="precisionError" class="errorText"></div>
+    <div class="cardActions">
+      <button id="precisionCancel" class="btn" type="button">Abbrechen</button>
+      <button id="precisionApply" class="btn primary" type="button">Übernehmen</button>
+    </div>
+  </div>
+</div>
+
+<!-- History overlay -->
+<div id="historyOverlay" class="overlay">
+  <div class="card">
+    <div class="cardTitle">Verlauf</div>
+    <div class="cardHint">Berechnungen werden mit der aktuellen Genauigkeit dargestellt.</div>
+    <div id="historyList" class="historyList"></div>
+    <div class="cardActions">
+      <button id="historyClear" class="btn" type="button">Leeren</button>
+      <button id="historyClose" class="btn primary" type="button">Schließen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Memory overlay -->
+<div id="memoryOverlay" class="overlay">
+  <div class="card">
+    <div class="cardTitle">Speicher</div>
+    <div class="cardHint">Gespeicherter Wert:</div>
+    <div id="memoryValue" class="memoryValue"></div>
+    <div class="cardActions">
+      <button id="memoryClose" class="btn" type="button">Schließen</button>
+      <button id="memoryClear" class="btn" type="button">Löschen</button>
+      <button id="memoryInsert" class="btn primary" type="button">Einfügen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Self-test overlay (used with index.html?selftest=1) -->
+<div id="selftestOverlay" class="overlay">
+  <div class="card">
+    <div class="cardTitle">Engine-Selftest (mpmath-Vergleich)</div>
+    <div id="selftestSummary" class="selftestSummary">Test läuft…</div>
+    <div id="selftestFailures" class="selftestFailures"></div>
+    <div class="cardActions">
+      <button id="selftestClose" class="btn primary" type="button">Schließen</button>
+    </div>
+  </div>
+</div>
+
+<script src="decimal.js"></script>
+<script src="engine.js"></script>
+<script src="test_vectors.js"></script>
+<script src="selftest.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

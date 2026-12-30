@@ -6,6 +6,8 @@ Start: pythonw taschenrechner.py
 from __future__ import annotations
 
 import json
+import shutil
+import sys
 import tkinter as tk
 from tkinter import messagebox
 from pathlib import Path
@@ -987,5 +989,75 @@ def main() -> None:
     root.mainloop()
 
 
+def _assets_dir() -> Path:
+    """Asset-Verzeichnis (Android-Web-Assets), passend zur Laufzeitauflösung."""
+    try:
+        module_file = Path(__file__).resolve()
+    except NameError:
+        module_file = None
+    bases = []
+    if module_file is not None:
+        bases.append(module_file.parent)
+    try:
+        bases.append(Path(sys.argv[0]).resolve().parent)
+    except Exception:
+        pass
+    bases.append(APP_DIR)
+    candidates = []
+    for base in bases:
+        candidates.append(base / "assets")
+        candidates.append(base / "android" / "assets")
+    for candidate in candidates:
+        if (candidate / "engine.js").exists():
+            return candidate
+    return APP_DIR / "android" / "assets"
+
+
+def run_selftest() -> int:
+    """Non-GUI-Selbsttest der eingebetteten JS-Engine gegen die Vektoren."""
+    import json
+    import subprocess
+
+    node = shutil.which("node")
+    if not node:
+        print("node.exe nicht gefunden – Selftest übersprungen (für Android nur optional).")
+        return 0
+
+    script = (
+        "var test = require('" + (_assets_dir() / "selftest.js").as_posix() + "');"
+        "var r = test.runSelfTest();"
+        "console.log(JSON.stringify({total:r.total,passed:r.passed,failed:r.failed,"
+        "failures:(r.failures||[]).slice(0,10)}));"
+    )
+    proc = subprocess.run(
+        [node, "-e", script],
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    out = (proc.stdout or "").strip()
+    if not out:
+        print("Selftest-Fehler:", proc.stderr.strip()[:500])
+        return 1
+    data = json.loads(out.splitlines()[-1])
+    print(f"Engine-Selftest: {data['passed']}/{data['total']} mpmath-Referenzvektoren OK, {data['failed']} Abweichungen")
+    for f in data.get("failures", []):
+        print(" ", f.get("label"), "| GOT:", f.get("got"), "| REF:", f.get("expected"))
+    return 0 if data["failed"] == 0 else 1
+
+
+def _argv_selftest() -> bool:
+    for arg in sys.argv[1:]:
+        if arg.lower() in ("--selftest", "--self-test", "--selftest=1", "-selftest"):
+            return True
+        if arg.lower() in ("true", "1") and any(
+            a.lower() in ("--selftest", "--self-test") for a in sys.argv[1:]
+        ):
+            return True
+    return False
+
+
 if __name__ == "__main__":
+    if _argv_selftest():
+        raise SystemExit(run_selftest())
     main()

@@ -6,6 +6,88 @@ wissenschaftliche Ansicht) – mit **einstellbarer Genauigkeit**.
 > GitHub: https://github.com/Pr0polis/precision-calculator · Englische Anleitung:
 > [README_EN.md](README_EN.md) · Lizenz: MIT (`LICENSE`)
 
+## Windows-EXE (ohne Python) und Android-App
+
+### Windows: `PrecisionCalculator.exe`
+
+Mit Nuitka kompilierte One-File-EXE (kein Python, kein Konsolenfenster nötig):
+
+```powershell
+dist\PrecisionCalculator.exe           # GUI starten
+dist\PrecisionCalculator.exe --selftest   # Engine-Selbsttest (braucht node.exe optional)
+```
+
+Die EXE enthält auch die Android-Web-Assets unter `assets\` (im temporären
+Entpackungsordner, z. B. `%TEMP%\onefile_<PID>_…\assets\engine.js`).
+
+**Neubau der EXE:**
+
+```powershell
+python -m pip install --user nuitka
+python -m nuitka --mode=onefile --assume-yes-for-downloads `
+  --output-dir=dist --output-filename=PrecisionCalculator.exe `
+  --enable-plugin=tk-inter --include-package=calc_engine `
+  --include-data-dir=android\assets=assets `
+  --include-data-file=README.md=README.md --include-data-file=README_EN.md=README_EN.md `
+  --include-data-file=LICENSE=LICENSE --include-data-file=Taschenrechner.bat=Taschenrechner.bat `
+  --include-data-file=WIEDERVORAUTNAHME.md=WIEDERVORAUTNAHME.md `
+  --include-data-file=requirements-dev.txt=requirements-dev.txt `
+  --include-data-file=screenshot_200.png=screenshot_200.png `
+  --include-data-file=tests\test_calc_engine.py=tests\test_calc_engine.py `
+  --include-data-file=tests\mpmath_compare.py=tests\mpmath_compare.py `
+  --include-data-file=tests\generate_android_vectors.py=tests\generate_android_vectors.py `
+  --include-data-file=tests\android_node_test.js=tests\android_node_test.js `
+  --windows-company-name=Pr0polis --windows-product-name=PrecisionCalculator `
+  --windows-file-version=1.0.0.0 --windows-product-version=1.0.0.0 `
+  --windows-file-description="Precision Calculator (Windows, mit eingebetteter Android-App)" `
+  taschenrechner.py
+```
+
+Nuitka lädt bei Bedarf Dependency Walker und Zig automatisch in den
+Benutzer-Cache (`--assume-yes-for-downloads`).
+
+### Android: `PrecisionCalculator.apk`
+
+Native Android-App (minSdk 21 / Android 5.0+, targetSdk 37), die den Rechen-
+kern als HTML/JS (`android\assets\engine.js` + `decimal.js`) in einem WebView
+ausführt – **kein Python auf dem Gerät**. Die Engine nutzt dieselbe
+Präzisionslogik und die gleichen 158 mpmath-Referenzvektoren.
+
+Der Selbsttest läuft direkt auf dem Gerät:
+
+```powershell
+adb shell am start -n com.pr0polis.precisioncalculator/.MainActivity --es selftest true
+# Ergebnis: „158/158 mpmath-Referenzvektoren stimmen – 0 Abweichungen“
+```
+
+**Neubau der APK (ohne Gradle):**
+
+```powershell
+powershell -ExecutionPolicy Bypass -File android\build_apk.ps1
+adb install -r android\build\PrecisionCalculator.apk
+```
+
+Voraussetzungen: JDK 17 (`-JdkPath`, Standard `C:\Users\Nutzer\jdk17\jdk-17.0.21.1+2`)
+und Android SDK (`-SdkPath`, Standard `C:\Users\Nutzer\AppData\Local\Android\Sdk`,
+Platform 37 + Build-Tools 37.0.0) mit `aapt2`, `javac`, `d8`, `zipalign`,
+`apksigner`. Signiert wird mit dem Standard-Debug-Keystore aus
+`%USERPROFILE%\.android\debug.keystore` (einmalig mit `keytool` erzeugen).
+
+Der Build-Skript-Ablauf: `aapt2 compile` → `aapt2 link` (Assets + R.java) →
+`javac` → `d8` → `classes.dex` ins APK + `zipalign` → `apksigner sign/verify`.
+
+**Engine-Entwicklung/Testen:**
+
+```powershell
+python tests\generate_android_vectors.py     # mpmath-Vektoren neu erzeugen
+node tests\android_node_test.js              # 158/158 gegen Engine.js
+python taschenrechner.py --selftest          # dito über die EXE-Assets
+```
+
+**Getestet auf:** Google Pixel 9 Pro XL, Android 17 (API 37), GrapheneOS,
+Debug-Keystore. Ergebnis: 158/158 mpmath-Referenzvektoren, Berechnungen
+12624 und Klammern/Operatoren auf dem Gerät korrekt.
+
 ## Starten
 
 Doppelklick auf **`Taschenrechner.bat`** (im Ordner `C:\Users\Nutzer\Taschenrechner`).
@@ -90,6 +172,12 @@ Die Schaltfläche **`Genauigkeit: <Zahl>`** oben rechts öffnet den Dialog
 | `README_EN.md` | englische Anleitung |
 | `LICENSE` | MIT-Lizenz |
 | `requirements-dev.txt` | nur für den optionalen mpmath-Vergleich |
+| `Taschenrechner.bat` | startet die GUI ohne Konsolenfenster |
+| `dist/PrecisionCalculator.exe` | Nuitka-One-File-EXE (Windows, ohne Python) |
+| `android/` | Android-App: WebView-Assets (`assets/`), `MainActivity.java`, `AndroidManifest.xml`, `build_apk.ps1` |
+| `android/build/PrecisionCalculator.apk` | gebaute Android-APK (Debug-signiert, minSdk 21) |
+| `tests/generate_android_vectors.py` | erzeugt die 158 mpmath-Referenzvektoren für die JS-Engine |
+| `tests/android_node_test.js` | führt die Vektoren gegen die JS-Engine aus (Node) |
 
 ## Tests
 

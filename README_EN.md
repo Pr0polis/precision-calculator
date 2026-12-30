@@ -90,6 +90,11 @@ The **`Genauigkeit: <number>`** button in the upper-right corner opens the
 | `einstellungen.json` | stored settings (created on start/change; ignored by Git) |
 | `screenshot_200.png` | demo view with 200 decimal places |
 | `LICENSE` | MIT license |
+| `dist/PrecisionCalculator.exe` | Nuitka one-file Windows EXE (no Python) |
+| `android/` | Android app: WebView assets (`assets/`), `MainActivity.java`, `AndroidManifest.xml`, `build_apk.ps1` |
+| `android/build/PrecisionCalculator.apk` | built Android APK (debug-signed, minSdk 21) |
+| `tests/generate_android_vectors.py` | generates the 158 mpmath reference vectors for the JS engine |
+| `tests/android_node_test.js` | runs the vectors against engine.js (Node) |
 
 ## Tests
 
@@ -129,6 +134,89 @@ digits) was found and fixed; a regression test covers it.
 - `einstellungen.json` stores `decimals`, `angle_mode` and `scientific`.
 - Display uses comma as decimal separator and automatically shrinks the font for
   long numbers (200 places ⇒ about 11 pt, multiple lines).
+
+## Windows EXE (no Python) and Android app
+
+### Windows: `PrecisionCalculator.exe`
+
+Nuitka one-file executable (no Python, no console window):
+
+```powershell
+dist\PrecisionCalculator.exe              # start GUI
+dist\PrecisionCalculator.exe --selftest   # engine self-test (optional, needs node.exe)
+```
+
+The EXE also bundles the Android web assets under `assets\` (in the temporary
+extraction folder, e.g. `%TEMP%\onefile_<PID>_…\assets\engine.js`).
+
+**Rebuild the EXE:**
+
+```powershell
+python -m pip install --user nuitka
+python -m nuitka --mode=onefile --assume-yes-for-downloads `
+  --output-dir=dist --output-filename=PrecisionCalculator.exe `
+  --enable-plugin=tk-inter --include-package=calc_engine `
+  --include-data-dir=android\assets=assets `
+  --include-data-file=README.md=README.md --include-data-file=README_EN.md=README_EN.md `
+  --include-data-file=LICENSE=LICENSE --include-data-file=Taschenrechner.bat=Taschenrechner.bat `
+  --include-data-file=WIEDERVORAUTNAHME.md=WIEDERVORAUTNAHME.md `
+  --include-data-file=requirements-dev.txt=requirements-dev.txt `
+  --include-data-file=screenshot_200.png=screenshot_200.png `
+  --include-data-file=tests\test_calc_engine.py=tests\test_calc_engine.py `
+  --include-data-file=tests\mpmath_compare.py=tests\mpmath_compare.py `
+  --include-data-file=tests\generate_android_vectors.py=tests\generate_android_vectors.py `
+  --include-data-file=tests\android_node_test.js=tests\android_node_test.js `
+  --windows-company-name=Pr0polis --windows-product-name=PrecisionCalculator `
+  --windows-file-version=1.0.0.0 --windows-product-version=1.0.0.0 `
+  --windows-file-description="Precision Calculator (Windows, mit eingebetteter Android-App)" `
+  taschenrechner.py
+```
+
+Nuitka downloads Dependency Walker and Zig automatically into the user cache
+(`--assume-yes-for-downloads`) when needed.
+
+### Android: `PrecisionCalculator.apk`
+
+Native Android app (minSdk 21 / Android 5.0+, targetSdk 37) that runs the
+calculator core as HTML/JS (`android\assets\engine.js` + `decimal.js`) inside a
+WebView — **no Python on the device**. The engine uses the same precision model
+and the same 158 mpmath reference vectors.
+
+Self-test directly on the device:
+
+```powershell
+adb shell am start -n com.pr0polis.precisioncalculator/.MainActivity --es selftest true
+# Result: "158/158 mpmath-Referenzvektoren stimmen – 0 Abweichungen"
+```
+
+**Rebuild the APK (without Gradle):**
+
+```powershell
+powershell -ExecutionPolicy Bypass -File android\build_apk.ps1
+adb install -r android\build\PrecisionCalculator.apk
+```
+
+Requirements: JDK 17 (`-JdkPath`, default `C:\Users\Nutzer\jdk17\jdk-17.0.21.1+2`)
+and the Android SDK (`-SdkPath`, default `C:\Users\Nutzer\AppData\Local\Android\Sdk`,
+platform 37 + build-tools 37.0.0) with `aapt2`, `javac`, `d8`, `zipalign`,
+`apksigner`. Signed with the standard debug keystore at
+`%USERPROFILE%\.android\debug.keystore` (create once with `keytool`).
+
+Build script pipeline: `aapt2 compile` → `aapt2 link` (assets + R.java) →
+`javac` → `d8` → merge `classes.dex` into the APK + `zipalign` →
+`apksigner sign/verify`.
+
+**Engine development/testing:**
+
+```powershell
+python tests\generate_android_vectors.py     # regenerate mpmath vectors
+node tests\android_node_test.js              # 158/158 against engine.js
+python taschenrechner.py --selftest          # same via the EXE assets
+```
+
+**Tested on:** Google Pixel 9 Pro XL, Android 17 (API 37), GrapheneOS,
+debug keystore. Result: 158/158 mpmath reference vectors; calculations 12624
+and parentheses/operators verified on the device.
 
 ## Quick example
 

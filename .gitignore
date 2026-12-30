@@ -3,3 +3,16 @@ __pycache__/
 .pytest_cache/
 .venv/
 einstellungen.json
+dist/*.build/
+dist/*.onefile-build/
+dist/*.dist/
+android/build/gen/
+android/build/res.zip
+android/build/base.apk
+android/build/merge_dex.py
+android/build/dex/
+android/build/classes/
+android/build/app-unaligned.apk
+android/build/app-aligned.apk
+android/screen_normal.png
+android/screen_calc.png
